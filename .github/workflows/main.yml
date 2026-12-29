@@ -1,0 +1,27 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 4
+      - name: Tests
+        shell: bash
+        run: |
+          exe=$(find build/LuisDJTests_artefacts -type f -name 'LuisDJTests*' | grep -E 'LuisDJTests(\.exe)?$' | head -1)
+          "$exe"
+      - name: macOS App packen
+        if: runner.os == 'macOS'
+        run: cd build/LuisDJ_artefacts/Release && zip -r ../../../LuisDJ-mac.zip LuisDJ.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuisDJ-${{ runner.os }}
+          path: |
+            build/LuisDJ_artefacts/Release/LuisDJ.exe
+            LuisDJ-mac.zip
